@@ -16,6 +16,8 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import android.view.View
+import com.bumptech.glide.Glide
 
 class OverlayService : Service() {
 
@@ -31,7 +33,9 @@ class OverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+
+        windowManager =
+            getSystemService(WINDOW_SERVICE) as WindowManager
 
         registerReceiver(
             batteryReceiver,
@@ -63,6 +67,7 @@ class OverlayService : Service() {
         }
 
         showCharacter(uri)
+
         return START_NOT_STICKY
     }
 
@@ -77,7 +82,6 @@ class OverlayService : Service() {
 
         val character = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageURI(uri)
             contentDescription = "Ekran karakteri"
         }
 
@@ -88,6 +92,10 @@ class OverlayService : Service() {
                 dp(size)
             )
         )
+
+        Glide.with(applicationContext)
+            .load(uri)
+            .into(character)
 
         batteryText = TextView(this).apply {
             setTextColor(Color.WHITE)
@@ -111,8 +119,7 @@ class OverlayService : Service() {
             dp(size),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.END
@@ -147,17 +154,13 @@ class OverlayService : Service() {
         }
 
         batteryText?.text = text
-        batteryText?.visibility =
-            if (mode == 0 || mode == 1 || mode == 2) {
-                android.view.View.VISIBLE
-            } else {
-                android.view.View.GONE
-            }
+        batteryText?.visibility = View.VISIBLE
     }
 
     private fun removeOverlay() {
         overlayView?.let {
             try {
+                Glide.with(applicationContext).clear(it)
                 windowManager.removeView(it)
             } catch (_: Exception) {
             }
