@@ -7,10 +7,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.graphics.Color
+import android.graphics.Typeface
 import android.view.Gravity
 import android.widget.*
-import android.graphics.Typeface
-import java.io.File
 
 class MainActivity : Activity() {
 
@@ -23,19 +22,13 @@ class MainActivity : Activity() {
             androidx.activity.result.contract.ActivityResultContracts.GetContent()
         ) { uri ->
             if (uri != null) {
-                try {
-                    contentResolver.openInputStream(uri)?.use { source ->
-                        val file = File(filesDir, "selected_character")
-                        file.outputStream().use { target ->
-                            source.copyTo(target)
-                        }
-                        selectedImage = Uri.fromFile(file)
-                    }
+                val savedUri = CharacterRepository.saveImage(this, uri)
 
-                    imagePreview.setImageURI(selectedImage)
+                if (savedUri != null) {
+                    selectedImage = savedUri
+                    imagePreview.setImageURI(savedUri)
                     statusText.text = "Karakter görseli kaydedildi"
-
-                } catch (_: Exception) {
+                } else {
                     statusText.text = "Görsel kaydedilemedi"
                 }
             }
@@ -55,7 +48,7 @@ class MainActivity : Activity() {
 
         val title = TextView(this).apply {
             text = "CANLI KARAKTERLER"
-            textSize = 24f
+            textSize = 25f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
         }
@@ -78,13 +71,14 @@ class MainActivity : Activity() {
 
         imagePreview = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Seçilen karakter önizlemesi"
+            contentDescription = "Karakter önizlemesi"
         }
 
         previewCard.addView(
             imagePreview,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 170
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                170
             )
         )
 
@@ -94,8 +88,14 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(190, 180, 255))
             setPadding(0, 12, 0, 0)
         }
+
         previewCard.addView(previewLabel)
         root.addView(previewCard)
+
+        selectedImage = CharacterRepository.getImage(this)
+        selectedImage?.let {
+            imagePreview.setImageURI(it)
+        }
 
         val chooseButton = makeButton("Görsel / GIF seç")
         chooseButton.setOnClickListener {
@@ -104,7 +104,11 @@ class MainActivity : Activity() {
         root.addView(chooseButton)
 
         statusText = TextView(this).apply {
-            text = "Henüz karakter seçilmedi"
+            text = if (selectedImage != null) {
+                "Kayıtlı karakter hazır"
+            } else {
+                "Henüz karakter seçilmedi"
+            }
             textSize = 13f
             setTextColor(Color.LTGRAY)
             setPadding(2, 12, 2, 12)
@@ -131,28 +135,34 @@ class MainActivity : Activity() {
         }
         root.addView(permissionButton)
 
-        val startButton =
-            makeButton("Karakteri ekranda göster")
+        val settingsButton = makeButton("Karakter ve pil ayarları")
+        settingsButton.setOnClickListener {
+            startActivity(
+                Intent(this, CharacterSettingsActivity::class.java)
+            )
+        }
+        root.addView(settingsButton)
 
+        val startButton = makeButton("Karakteri ekranda göster")
         startButton.setOnClickListener {
-            if (selectedImage == null) {
+            val image = selectedImage ?: CharacterRepository.getImage(this)
+
+            if (image == null) {
                 Toast.makeText(
                     this,
                     "Önce bir görsel seç",
                     Toast.LENGTH_SHORT
                 ).show()
-
             } else if (!Settings.canDrawOverlays(this)) {
                 Toast.makeText(
                     this,
                     "Önce ekran üstü iznini ver",
                     Toast.LENGTH_SHORT
                 ).show()
-
             } else {
                 val serviceIntent =
                     Intent(this, OverlayService::class.java).apply {
-                        data = selectedImage
+                        data = image
                     }
 
                 startService(serviceIntent)
@@ -166,9 +176,7 @@ class MainActivity : Activity() {
         }
         root.addView(startButton)
 
-        val stopButton =
-            makeButton("Karakteri durdur")
-
+        val stopButton = makeButton("Karakteri durdur")
         stopButton.setOnClickListener {
             val stopIntent =
                 Intent(this, OverlayService::class.java).apply {
@@ -179,7 +187,7 @@ class MainActivity : Activity() {
 
             Toast.makeText(
                 this,
-                "Karakter durduruldu",
+                "Karakter durdurma komutu gönderildi",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -193,7 +201,11 @@ class MainActivity : Activity() {
         }
         root.addView(note)
 
-        setContentView(root)
+        setContentView(
+            ScrollView(this).apply {
+                addView(root)
+            }
+        )
     }
 
     private fun makeButton(label: String): Button {
@@ -204,12 +216,12 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(91, 65, 190))
 
-            val params = LinearLayout.LayoutParams(
+            layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            params.setMargins(0, 12, 0, 0)
-            layoutParams = params
+            ).apply {
+                setMargins(0, 12, 0, 0)
+            }
         }
     }
 }
