@@ -12,6 +12,10 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
+            android:name=".ImageCropActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".CharacterSettingsActivity"
             android:exported="false" />
 
