@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.view.Gravity
 import android.widget.*
 import android.graphics.Typeface
+import java.io.File
 
 class MainActivity : Activity() {
 
@@ -22,9 +23,21 @@ class MainActivity : Activity() {
             androidx.activity.result.contract.ActivityResultContracts.GetContent()
         ) { uri ->
             if (uri != null) {
-                selectedImage = uri
-                imagePreview.setImageURI(uri)
-                statusText.text = "Karakter görseli seçildi"
+                try {
+                    val input = contentResolver.openInputStream(uri)
+                    val file = File(filesDir, "selected_character")
+                    input?.use { source ->
+                        file.outputStream().use { target ->
+                            source.copyTo(target)
+                        }
+                    }
+
+                    selectedImage = Uri.fromFile(file)
+                    imagePreview.setImageURI(selectedImage)
+                    statusText.text = "Karakter görseli kaydedildi"
+                } catch (e: Exception) {
+                    statusText.text = "Görsel kaydedilemedi"
+                }
             }
         }
 
@@ -118,21 +131,18 @@ class MainActivity : Activity() {
 
         val startButton = makeButton("Karakteri ekranda göster")
         startButton.setOnClickListener {
-
             if (selectedImage == null) {
                 Toast.makeText(
                     this,
                     "Önce bir görsel seç",
                     Toast.LENGTH_SHORT
                 ).show()
-
             } else if (!Settings.canDrawOverlays(this)) {
                 Toast.makeText(
                     this,
                     "Önce ekran üstü iznini ver",
                     Toast.LENGTH_SHORT
                 ).show()
-
             } else {
                 val serviceIntent =
                     Intent(this, OverlayService::class.java).apply {
@@ -141,13 +151,11 @@ class MainActivity : Activity() {
 
                 try {
                     startService(serviceIntent)
-
                     Toast.makeText(
                         this,
                         "Karakter ekrana gönderildi",
                         Toast.LENGTH_SHORT
                     ).show()
-
                 } catch (e: Exception) {
                     Toast.makeText(
                         this,
@@ -182,7 +190,6 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-
             params.setMargins(0, 12, 0, 0)
             layoutParams = params
         }
