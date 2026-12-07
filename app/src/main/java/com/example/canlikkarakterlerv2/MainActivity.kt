@@ -24,18 +24,18 @@ class MainActivity : Activity() {
         ) { uri ->
             if (uri != null) {
                 try {
-                    val input = contentResolver.openInputStream(uri)
-                    val file = File(filesDir, "selected_character")
-                    input?.use { source ->
+                    contentResolver.openInputStream(uri)?.use { source ->
+                        val file = File(filesDir, "selected_character")
                         file.outputStream().use { target ->
                             source.copyTo(target)
                         }
+                        selectedImage = Uri.fromFile(file)
                     }
 
-                    selectedImage = Uri.fromFile(file)
                     imagePreview.setImageURI(selectedImage)
                     statusText.text = "Karakter görseli kaydedildi"
-                } catch (e: Exception) {
+
+                } catch (_: Exception) {
                     statusText.text = "Görsel kaydedilemedi"
                 }
             }
@@ -111,14 +111,16 @@ class MainActivity : Activity() {
         }
         root.addView(statusText)
 
-        val permissionButton = makeButton("Ekran üzerinde gösterim izni")
+        val permissionButton =
+            makeButton("Ekran üzerinde gösterim izni")
+
         permissionButton.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                val intent = Intent(
+                val permissionIntent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName")
                 )
-                startActivity(intent)
+                startActivity(permissionIntent)
             } else {
                 Toast.makeText(
                     this,
@@ -129,7 +131,9 @@ class MainActivity : Activity() {
         }
         root.addView(permissionButton)
 
-        val startButton = makeButton("Karakteri ekranda göster")
+        val startButton =
+            makeButton("Karakteri ekranda göster")
+
         startButton.setOnClickListener {
             if (selectedImage == null) {
                 Toast.makeText(
@@ -137,35 +141,49 @@ class MainActivity : Activity() {
                     "Önce bir görsel seç",
                     Toast.LENGTH_SHORT
                 ).show()
+
             } else if (!Settings.canDrawOverlays(this)) {
                 Toast.makeText(
                     this,
                     "Önce ekran üstü iznini ver",
                     Toast.LENGTH_SHORT
                 ).show()
+
             } else {
                 val serviceIntent =
                     Intent(this, OverlayService::class.java).apply {
                         data = selectedImage
                     }
 
-                try {
-                    startService(serviceIntent)
-                    Toast.makeText(
-                        this,
-                        "Karakter ekrana gönderildi",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } catch (e: Exception) {
-                    Toast.makeText(
-                        this,
-                        "Servis başlatılamadı: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+                startService(serviceIntent)
+
+                Toast.makeText(
+                    this,
+                    "Karakter başlatıldı",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
         root.addView(startButton)
+
+        val stopButton =
+            makeButton("Karakteri durdur")
+
+        stopButton.setOnClickListener {
+            val stopIntent =
+                Intent(this, OverlayService::class.java).apply {
+                    action = OverlayService.ACTION_STOP
+                }
+
+            startService(stopIntent)
+
+            Toast.makeText(
+                this,
+                "Karakter durduruldu",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        root.addView(stopButton)
 
         val note = TextView(this).apply {
             text = "Karakter alanı: ekranın üst bölümünde, pil göstergesi yakını."
@@ -195,5 +213,3 @@ class MainActivity : Activity() {
         }
     }
 }
-
-                
