@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'com.example.canlikarakterlerv2'
+    namespace 'com.example.canlikkarakterlerv2'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.example.canlikarakterlerv2'
+        applicationId 'com.example.canlikkarakterlerv2'
         minSdk 26
         targetSdk 33
         versionCode 1
@@ -24,4 +24,8 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity-ktx:1.10.1'
 }
