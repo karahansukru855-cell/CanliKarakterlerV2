@@ -25,9 +25,10 @@ class MainActivity : Activity() {
                 val savedUri = CharacterRepository.saveImage(this, uri)
 
                 if (savedUri != null) {
-                    selectedImage = savedUri
-                    imagePreview.setImageURI(savedUri)
-                    statusText.text = "Karakter görseli kaydedildi"
+                    val cropIntent = Intent(this, ImageCropActivity::class.java)
+                    cropIntent.putExtra("image_uri", savedUri)
+                    cropIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivityForResult(cropIntent, REQUEST_CROP)
                 } else {
                     statusText.text = "Görsel kaydedilemedi"
                 }
@@ -55,7 +56,7 @@ class MainActivity : Activity() {
         root.addView(title)
 
         val subtitle = TextView(this).apply {
-            text = "V2  •  Kişisel ekran karakteri"
+            text = "V2 • Kişisel ekran karakteri"
             textSize = 13f
             setTextColor(Color.LTGRAY)
             setPadding(0, 6, 0, 24)
@@ -97,12 +98,6 @@ class MainActivity : Activity() {
             imagePreview.setImageURI(it)
         }
 
-        val chooseButton = makeButton("Görsel / GIF seç")
-        chooseButton.setOnClickListener {
-            imagePicker.launch("*/*")
-        }
-        root.addView(chooseButton)
-
         statusText = TextView(this).apply {
             text = if (selectedImage != null) {
                 "Kayıtlı karakter hazır"
@@ -114,6 +109,12 @@ class MainActivity : Activity() {
             setPadding(2, 12, 2, 12)
         }
         root.addView(statusText)
+
+        val chooseButton = makeButton("Görsel seç ve kırp")
+        chooseButton.setOnClickListener {
+            imagePicker.launch("image/*")
+        }
+        root.addView(chooseButton)
 
         val permissionButton =
             makeButton("Ekran üzerinde gösterim izni")
@@ -145,7 +146,7 @@ class MainActivity : Activity() {
 
         val startButton = makeButton("Karakteri ekranda göster")
         startButton.setOnClickListener {
-            val image = selectedImage ?: CharacterRepository.getImage(this)
+            val image = CharacterRepository.getImage(this)
 
             if (image == null) {
                 Toast.makeText(
@@ -184,28 +185,33 @@ class MainActivity : Activity() {
                 }
 
             startService(stopIntent)
-
             Toast.makeText(
                 this,
-                "Karakter durdurma komutu gönderildi",
+                "Durdurma komutu gönderildi",
                 Toast.LENGTH_SHORT
             ).show()
         }
         root.addView(stopButton)
-
-        val note = TextView(this).apply {
-            text = "Karakter alanı: ekranın üst bölümünde, pil göstergesi yakını."
-            textSize = 12f
-            setTextColor(Color.GRAY)
-            setPadding(2, 20, 2, 0)
-        }
-        root.addView(note)
 
         setContentView(
             ScrollView(this).apply {
                 addView(root)
             }
         )
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQUEST_CROP && resultCode == RESULT_OK) {
+            selectedImage = CharacterRepository.getImage(this)
+            imagePreview.setImageURI(selectedImage)
+            statusText.text = "Düzenlenmiş karakter kaydedildi"
+        }
     }
 
     private fun makeButton(label: String): Button {
@@ -223,5 +229,9 @@ class MainActivity : Activity() {
                 setMargins(0, 12, 0, 0)
             }
         }
+    }
+
+    companion object {
+        private const val REQUEST_CROP = 2001
     }
 }
