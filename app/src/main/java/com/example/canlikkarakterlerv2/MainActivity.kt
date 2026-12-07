@@ -1,0 +1,158 @@
+
+package com.example.canlikkarakterlerv2
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.graphics.Color
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import android.graphics.Typeface
+
+class MainActivity : Activity() {
+
+    private var selectedImage: Uri? = null
+    private lateinit var imagePreview: ImageView
+    private lateinit var statusText: TextView
+
+    private val imagePicker =
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                selectedImage = uri
+                imagePreview.setImageURI(uri)
+                statusText.text = "Karakter görseli seçildi"
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.statusBarColor = Color.rgb(12, 12, 28)
+        window.navigationBarColor = Color.rgb(12, 12, 28)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 28, 22, 22)
+            setBackgroundColor(Color.rgb(12, 12, 28))
+        }
+
+        val title = TextView(this).apply {
+            text = "CANLI KARAKTERLER"
+            textSize = 24f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        root.addView(title)
+
+        val subtitle = TextView(this).apply {
+            text = "V2  •  Kişisel ekran karakteri"
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 6, 0, 24)
+        }
+        root.addView(subtitle)
+
+        val previewCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(16, 18, 16, 18)
+            setBackgroundColor(Color.rgb(29, 27, 55))
+        }
+
+        imagePreview = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Seçilen karakter önizlemesi"
+        }
+
+        previewCard.addView(
+            imagePreview,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 170
+            )
+        )
+
+        val previewLabel = TextView(this).apply {
+            text = "KARAKTER ÖNİZLEMESİ"
+            textSize = 12f
+            setTextColor(Color.rgb(190, 180, 255))
+            setPadding(0, 12, 0, 0)
+        }
+        previewCard.addView(previewLabel)
+        root.addView(previewCard)
+
+        val chooseButton = makeButton("Görsel / GIF seç")
+        chooseButton.setOnClickListener {
+            imagePicker.launch("*/*")
+        }
+        root.addView(chooseButton)
+
+        statusText = TextView(this).apply {
+            text = "Henüz karakter seçilmedi"
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            setPadding(2, 12, 2, 12)
+        }
+        root.addView(statusText)
+
+        val permissionButton = makeButton("Ekran üzerinde gösterim izni")
+        permissionButton.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            } else {
+                Toast.makeText(this, "İzin zaten verilmiş", Toast.LENGTH_SHORT).show()
+            }
+        }
+        root.addView(permissionButton)
+
+        val startButton = makeButton("Karakteri ekranda göster")
+        startButton.setOnClickListener {
+            if (selectedImage == null) {
+                Toast.makeText(this, "Önce bir görsel seç", Toast.LENGTH_SHORT).show()
+            } else if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Önce ekran üstü iznini ver", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(
+                    this,
+                    "Görsel seçildi. Sonraki aşamada ekrana bağlayacağız.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        root.addView(startButton)
+
+        val note = TextView(this).apply {
+            text = "Karakter alanı: ekranın üst bölümünde, pil göstergesi yakını."
+            textSize = 12f
+            setTextColor(Color.GRAY)
+            setPadding(2, 20, 2, 0)
+        }
+        root.addView(note)
+
+        setContentView(root)
+    }
+
+    private fun makeButton(label: String): Button {
+        return Button(this).apply {
+            text = label
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(91, 65, 190))
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, 12, 0, 0)
+            layoutParams = params
+        }
+    }
+}
