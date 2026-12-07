@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.graphics.Color
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 import android.graphics.Typeface
 
@@ -108,23 +107,54 @@ class MainActivity : Activity() {
                 )
                 startActivity(intent)
             } else {
-                Toast.makeText(this, "İzin zaten verilmiş", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "İzin zaten verilmiş",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
         root.addView(permissionButton)
 
         val startButton = makeButton("Karakteri ekranda göster")
         startButton.setOnClickListener {
+
             if (selectedImage == null) {
-                Toast.makeText(this, "Önce bir görsel seç", Toast.LENGTH_SHORT).show()
-            } else if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Önce ekran üstü iznini ver", Toast.LENGTH_SHORT).show()
-            } else {
                 Toast.makeText(
                     this,
-                    "Görsel seçildi. Sonraki aşamada ekrana bağlayacağız.",
-                    Toast.LENGTH_LONG
+                    "Önce bir görsel seç",
+                    Toast.LENGTH_SHORT
                 ).show()
+
+            } else if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(
+                    this,
+                    "Önce ekran üstü iznini ver",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } else {
+                val serviceIntent =
+                    Intent(this, OverlayService::class.java).apply {
+                        data = selectedImage
+                    }
+
+                try {
+                    startService(serviceIntent)
+
+                    Toast.makeText(
+                        this,
+                        "Karakter ekrana gönderildi",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        "Servis başlatılamadı: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
         root.addView(startButton)
@@ -147,12 +177,16 @@ class MainActivity : Activity() {
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(91, 65, 190))
+
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
+
             params.setMargins(0, 12, 0, 0)
             layoutParams = params
         }
     }
 }
+
+                
