@@ -2,10 +2,10 @@
 package com.example.canlikkarakterlerv2
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -23,7 +23,8 @@ class ImageCropActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val sourceUri = intent.getParcelableExtra<Uri>("image_uri")
+        val sourceUri =
+            intent.getParcelableExtra<Uri>("image_uri")
 
         if (sourceUri == null) {
             finish()
@@ -83,6 +84,7 @@ class ImageCropActivity : Activity() {
 
         zoomSlider.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
+
                 override fun onProgressChanged(
                     bar: SeekBar?,
                     progress: Int,
@@ -92,8 +94,13 @@ class ImageCropActivity : Activity() {
                     updateImage()
                 }
 
-                override fun onStartTrackingTouch(bar: SeekBar?) {}
-                override fun onStopTrackingTouch(bar: SeekBar?) {}
+                override fun onStartTrackingTouch(
+                    bar: SeekBar?
+                ) {}
+
+                override fun onStopTrackingTouch(
+                    bar: SeekBar?
+                ) {}
             }
         )
 
@@ -112,7 +119,9 @@ class ImageCropActivity : Activity() {
         val cancelButton = Button(this).apply {
             text = "Vazgeç"
             isAllCaps = false
-            setOnClickListener { finish() }
+            setOnClickListener {
+                finish()
+            }
         }
         root.addView(cancelButton)
 
@@ -124,7 +133,9 @@ class ImageCropActivity : Activity() {
     }
 
     private fun updateImage() {
-        if (imageView.width == 0 || imageView.height == 0) return
+        if (imageView.width == 0 ||
+            imageView.height == 0
+        ) return
 
         val viewWidth = imageView.width.toFloat()
         val viewHeight = imageView.height.toFloat()
@@ -136,8 +147,11 @@ class ImageCropActivity : Activity() {
 
         val scale = baseScale * zoom
 
-        val x = (viewWidth - sourceBitmap.width * scale) / 2f
-        val y = (viewHeight - sourceBitmap.height * scale) / 2f
+        val x =
+            (viewWidth - sourceBitmap.width * scale) / 2f
+
+        val y =
+            (viewHeight - sourceBitmap.height * scale) / 2f
 
         imageMatrix.reset()
         imageMatrix.setScale(scale, scale)
@@ -161,7 +175,11 @@ class ImageCropActivity : Activity() {
             val file = File(filesDir, "cropped_character.png")
 
             file.outputStream().use {
-                output.compress(Bitmap.CompressFormat.PNG, 100, it)
+                output.compress(
+                    Bitmap.CompressFormat.PNG,
+                    100,
+                    it
+                )
             }
 
             val result = Intent().apply {
